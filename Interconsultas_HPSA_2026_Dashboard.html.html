@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte Interconsultas HPSA 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f1f5f9; color: #0f172a; }
+  .container { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+  .header { text-align: center; margin-bottom: 28px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .header p { color: #64748b; font-size: 13px; margin-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: white; border-radius: 12px; padding: 16px 12px; text-align: center; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .kpi .value { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+  .kpi .label { font-size: 10px; color: #64748b; margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: #e2e8f0; border-radius: 8px; padding: 3px; }
+  .tabs button { flex: 1; padding: 9px 4px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; background: transparent; color: #64748b; transition: all 0.15s; }
+  .tabs button.active { background: white; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .tabs button:hover:not(.active) { color: #334155; }
+  .card { background: white; border-radius: 12px; padding: 20px 24px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 16px; }
+  .card h2 { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .card p.sub { color: #64748b; font-size: 12px; margin: -12px 0 16px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .chart-wrap { position: relative; width: 100%; max-height: 420px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 12px; font-weight: 700; color: #334155; border-bottom: 2px solid #e2e8f0; background: #f8fafc; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
+  .text-center { text-align: center; }
+  .text-left { text-align: left; }
+  .fw700 { font-weight: 700; }
+  .fw800 { font-weight: 800; }
+  .c-blue { color: #2563eb; }
+  .c-green { color: #059669; }
+  .c-orange { color: #d97706; }
+  .c-gray { color: #cbd5e1; }
+  tr.total-row { background: #f0f4ff; border-top: 2px solid #2563eb; }
+  tr.total-row td { font-weight: 800; font-size: 14px; }
+  tr.highlight { background: #fef9c3; }
+  tr:nth-child(even):not(.total-row):not(.highlight) { background: #fafbfc; }
+  .footer { text-align: center; color: #94a3b8; font-size: 11px; margin-top: 24px; padding-bottom: 20px; }
+  @media (max-width: 600px) {
+    .header h1 { font-size: 18px; }
+    .card { padding: 14px 16px; }
+    table { font-size: 11px; }
+    th, td { padding: 7px 6px; }
+    .tabs button { font-size: 11px; padding: 8px 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Reporte de Interconsultas — HPSA 2026</h1>
+    <p>Enero – Junio 2026 · Incluye Urgencias Anunciadas como Interconsultas</p>
+    <p style="color:#334155;font-size:14px;margin-top:8px;font-weight:600;letter-spacing:0.02em">Mtra. Sonia Ivon Cervantes Esquivel</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="value" style="color:#2563eb">572</div><div class="label">Total General</div></div>
+    <div class="kpi"><div class="value" style="color:#059669">510</div><div class="label">Interconsultas</div></div>
+    <div class="kpi"><div class="value" style="color:#d97706">62</div><div class="label">Urg. Anunciadas</div></div>
+    <div class="kpi"><div class="value" style="color:#7c3aed">20</div><div class="label">Especialidades</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="active" onclick="showTab('resumen',this)">Por Mes</button>
+    <button onclick="showTab('especialidad',this)">Especialidades</button>
+    <button onclick="showTab('diagnostico',this)">Por Diagnóstico</button>
+    <button onclick="showTab('tabla',this)">Tabla Detallada</button>
+  </div>
+
+  <!-- TAB 1: RESUMEN POR MES -->
+  <div id="resumen" class="tab-content active">
+    <div class="card">
+      <h2>Total de Interconsultas por Mes</h2>
+      <div class="chart-wrap"><canvas id="chartMonthly"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Desglose: Interconsultas vs Urgencias Anunciadas</h2>
+      <div class="chart-wrap"><canvas id="chartStacked"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Tendencia Top 8 Especialidades por Mes</h2>
+      <div class="chart-wrap"><canvas id="chartTrend"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: ESPECIALIDADES -->
+  <div id="especialidad" class="tab-content">
+    <div class="card">
+      <h2>Interconsultas por Especialidad</h2>
+      <div class="chart-wrap"><canvas id="chartSpec"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Distribución Porcentual (Top 10)</h2>
+      <div class="chart-wrap" style="max-width:500px;margin:0 auto"><canvas id="chartPie"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: DIAGNÓSTICO -->
+  <div id="diagnostico" class="tab-content">
+    <div class="card">
+      <h2>Interconsultas sin Especialidad — Por Diagnóstico</h2>
+      <p class="sub">155 de 572 interconsultas sin especialidad registrada, agrupadas por diagnóstico</p>
+      <div class="chart-wrap"><canvas id="chartDiag"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: TABLA DETALLADA -->
+  <div id="tabla" class="tab-content">
+    <div class="card">
+      <h2>Resumen Mensual</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th class="text-left">Mes</th><th class="text-center">Interconsultas</th><th class="text-center">Urg. Anunciadas</th><th class="text-center">Total</th></tr></thead>
+          <tbody>
+            <tr><td class="fw700">Enero</td><td class="text-center c-green fw700">72</td><td class="text-center c-orange fw700">13</td><td class="text-center c-blue fw800">85</td></tr>
+            <tr><td class="fw700">Febrero</td><td class="text-center c-green fw700">87</td><td class="text-center c-orange fw700">13</td><td class="text-center c-blue fw800">100</td></tr>
+            <tr><td class="fw700">Marzo</td><td class="text-center c-green fw700">96</td><td class="text-center c-orange fw700">16</td><td class="text-center c-blue fw800">112</td></tr>
+            <tr><td class="fw700">Abril</td><td class="text-center c-green fw700">57</td><td class="text-center c-orange fw700">9</td><td class="text-center c-blue fw800">66</td></tr>
+            <tr><td class="fw700">Mayo</td><td class="text-center c-green fw700">103</td><td class="text-center c-orange fw700">11</td><td class="text-center c-blue fw800">114</td></tr>
+            <tr><td class="fw700">Junio</td><td class="text-center c-green fw700">95</td><td class="text-center c-orange fw700">0</td><td class="text-center c-blue fw800">95</td></tr>
+            <tr class="total-row"><td>TOTAL</td><td class="text-center c-green">510</td><td class="text-center c-orange">62</td><td class="text-center c-blue" style="font-size:16px">572</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Desglose por Especialidad y Mes</h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th class="text-left" style="min-width:150px">Especialidad</th><th class="text-center">Ene</th><th class="text-center">Feb</th><th class="text-center">Mar</th><th class="text-center">Abr</th><th class="text-center">May</th><th class="text-center">Jun</th><th class="text-center">Total</th></tr></thead>
+          <tbody id="crossTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">Datos extraídos del Censo Diario Área Médica HPSA · Ene–Jun 2026 · Generado el 26/06/2026</div>
+</div>
+
+<script>
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio'];
+const MSHORT = ['Ene','Feb','Mar','Abr','May','Jun'];
+const COLORS = ['#2563eb','#dc2626','#059669','#d97706','#7c3aed','#db2777','#0891b2','#65a30d','#ea580c','#4f46e5','#be185d','#0d9488','#b45309','#6d28d9','#e11d48','#0284c7','#16a34a','#c2410c','#7c2d12','#334155'];
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* Chart 1: Monthly totals */
+new Chart(document.getElementById('chartMonthly'), {
+  type: 'bar',
+  data: {
+    labels: MONTHS,
+    datasets: [{ label: 'Total', data: [85,100,112,66,114,95], backgroundColor: '#2563eb', borderRadius: 6 }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      datalabels: { display: false }
+    },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+  }
+});
+
+/* Chart 2: Stacked IC vs UA */
+new Chart(document.getElementById('chartStacked'), {
+  type: 'bar',
+  data: {
+    labels: MONTHS,
+    datasets: [
+      { label: 'Interconsultas', data: [72,87,96,57,103,95], backgroundColor: '#059669', borderRadius: 4 },
+      { label: 'Urg. Anunciadas', data: [13,13,16,9,11,0], backgroundColor: '#d97706', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, grid: { color: '#f1f5f9' } } }
+  }
+});
+
+/* Chart 3: Trend lines */
+const trendData = [
+  { label: 'Trauma y Ortopedia', data: [12,14,18,12,8,10], color: '#2563eb' },
+  { label: 'Medicina Interna', data: [9,14,6,6,4,13], color: '#dc2626' },
+  { label: 'Cirugía General', data: [4,10,14,3,7,4], color: '#059669' },
+  { label: 'Ginecología y Obst.', data: [4,7,5,5,10,7], color: '#d97706' },
+  { label: 'Pediatría', data: [9,8,6,2,4,6], color: '#7c3aed' },
+  { label: 'Cardiología', data: [3,4,7,4,4,12], color: '#db2777' },
+  { label: 'Neurología', data: [11,4,6,4,0,2], color: '#0891b2' },
+  { label: 'Neurocirugía', data: [6,6,0,0,4,2], color: '#65a30d' },
+];
+new Chart(document.getElementById('chartTrend'), {
+  type: 'line',
+  data: {
+    labels: MSHORT,
+    datasets: trendData.map(d => ({ label: d.label, data: d.data, borderColor: d.color, backgroundColor: d.color+'22', tension: 0.3, pointRadius: 4, pointHoverRadius: 6, borderWidth: 2.5, fill: false }))
+  },
+  options: {
+    responsive: true,
+    interaction: { mode: 'index', intersect: false },
+    scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } },
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, usePointStyle: true, padding: 12 } } }
+  }
+});
+
+/* Chart 4: Specialties bar */
+const specNames = ['Trauma y Ortopedia','Medicina Interna','Cirugía General','Ginecología y Obst.','Pediatría','Cardiología','Neurología','Neurocirugía','Urología','Cirugía Plástica','Gastroenterología','Terapia Intensiva','Neumología','Otorrinolaringología','Neuropediatría','Toxicología','Gastro Endoscópica','Neurocirugía Pediátrica','Cirugía Pediátrica','Otras combinaciones'];
+const specVals = [74,52,42,38,35,34,27,18,16,13,11,9,6,5,4,4,4,2,2,13];
+new Chart(document.getElementById('chartSpec'), {
+  type: 'bar',
+  data: {
+    labels: specNames,
+    datasets: [{ label: 'Total', data: specVals, backgroundColor: COLORS, borderRadius: 4 }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, grid: { color: '#f1f5f9' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+  }
+});
+
+/* Chart 5: Pie top 10 */
+new Chart(document.getElementById('chartPie'), {
+  type: 'doughnut',
+  data: {
+    labels: specNames.slice(0,10),
+    datasets: [{ data: specVals.slice(0,10), backgroundColor: COLORS.slice(0,10), borderWidth: 2, borderColor: '#fff' }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, usePointStyle: true, padding: 10 } },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed} (${(ctx.parsed/417*100).toFixed(1)}%)` } }
+    }
+  }
+});
+
+/* Chart 6: Diagnósticos */
+const diagNames = ['Dolor abdominal en estudio','Dolor abdominal','Cervicalgia postraumática','Cefalea','Esguince cervical G1','Embarazo (varias SDG)','Lumbalgia postraumática','Fracturas diversas','Contusiones diversas','Esguinces diversos','Otros diagnósticos'];
+const diagVals = [8,4,4,3,3,10,3,14,12,8,86];
+new Chart(document.getElementById('chartDiag'), {
+  type: 'bar',
+  data: {
+    labels: diagNames,
+    datasets: [{ label: 'Total', data: diagVals, backgroundColor: COLORS, borderRadius: 4 }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, grid: { color: '#f1f5f9' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+  }
+});
+
+/* Cross table */
+const crossRows = [
+  { n:'Trauma y Ortopedia', v:[12,14,18,12,8,10], t:74 },
+  { n:'Medicina Interna', v:[9,14,6,6,4,13], t:52 },
+  { n:'Cirugía General', v:[4,10,14,3,7,4], t:42 },
+  { n:'Ginecología y Obst.', v:[4,7,5,5,10,7], t:38 },
+  { n:'Pediatría', v:[9,8,6,2,4,6], t:35 },
+  { n:'Cardiología', v:[3,4,7,4,4,12], t:34 },
+  { n:'Neurología', v:[11,4,6,4,0,2], t:27 },
+  { n:'Neurocirugía', v:[6,6,0,0,4,2], t:18 },
+  { n:'Urología', v:[2,5,0,2,4,2], t:16 },
+  { n:'Cirugía Plástica', v:[2,1,4,2,2,2], t:13 },
+  { n:'Gastroenterología', v:[3,3,4,0,0,1], t:11 },
+  { n:'Terapia Intensiva', v:[0,0,6,1,2,0], t:9 },
+  { n:'Neumología', v:[2,0,0,0,2,2], t:6 },
+  { n:'Otorrinolaringología', v:[0,0,1,0,2,2], t:5 },
+  { n:'Otras / Sin esp.', v:[17,24,35,25,61,30], t:192, hl:true },
+];
+const tbody = document.getElementById('crossTable');
+crossRows.forEach((r,i) => {
+  const tr = document.createElement('tr');
+  if(r.hl) tr.classList.add('highlight');
+  const bold = i < 6;
+  tr.innerHTML = `<td style="font-weight:${bold?700:600};font-size:12px">${r.n}</td>${r.v.map(v=>`<td class="text-center" style="color:${v===0?'#cbd5e1':'#334155'};font-weight:${v?600:400}">${v||'—'}</td>`).join('')}<td class="text-center c-blue fw800">${r.t}</td>`;
+  tbody.appendChild(tr);
+});
+const trTotal = document.createElement('tr');
+trTotal.classList.add('total-row');
+trTotal.innerHTML = `<td class="fw800">TOTAL</td>${[85,100,112,66,114,95].map(v=>`<td class="text-center c-blue">${v}</td>`).join('')}<td class="text-center c-blue" style="font-size:16px">572</td>`;
+tbody.appendChild(trTotal);
+</script>
+</body>
+</html>
